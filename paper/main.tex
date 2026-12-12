@@ -1,0 +1,324 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\ord}{\operatorname{ord}}
+
+\title{Fixed Points of Compositions of Monotone Polynomials}
+\author{Yuanhongde Wang\thanks{ORCID: \href{https://orcid.org/0009-0002-0915-1481}{0009-0002-0915-1481}. Repository, Lean~4 proofs, and exact Sturm verification scripts: \url{https://github.com/zianyan233/monotone-polynomial-fixed-points}.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+At Dagstuhl Seminar~25372 (\emph{Precision in Geometric Algorithms}, Section~5.5), Jack Stade asked how many real fixed points a composition $f \circ g$ of two degree-$d$ real polynomials with strictly positive derivatives on $\R$ can have, noting a degree upper bound of $d^2$, an $O(d)$ parameter-count heuristic, and a conjectured bound of $5$ for $d=3$. We resolve this question completely for arbitrary composition lengths and degree tuples. Let $p_1,\dots,p_k \in \R[x]$ have positive odd degrees $d_1,\dots,d_k$ with at least one $d_i \ge 3$ and $p_i'(x) > 0$ for all $x \in \R$ (or more generally $p_i'(x) \ge 0$). We prove that $H = p_k \circ \cdots \circ p_1$ has at most
+\[
+  1 + \sum_{i=1}^k (d_i - 1)
+\]
+real fixed points---and in fact the same bound holds when real fixed points are counted with multiplicity. In particular, $\max \#\{x \in \R : f(g(x)) = x\} = 2d - 1$ for every odd $d \ge 3$ (confirming the sharp bound $5$ at $d=3$), and $k$ monotone cubics yield at most $2k+1$ fixed points. The upper bound follows from a self-contained Cauchy-estimate proof of Fatou's attracting-basin lemma, charging each attracting real fixed point (or attracting parabolic direction pair) to a conjugate pair of critical points of a factor. Conversely, we prove via Brouwer's fixed-point theorem on a truncated gap simplex---with an explicit Legendre $L^2$-norm lower bound eliminating compactness---that the bound $1 + \sum_{i=1}^k (d_i - 1)$ is attained for every admissible degree tuple by strictly monotone polynomials with rational coefficients.
+
+We also investigate the related two-chain intersection question $F(x) = G(x)$ for distinct compositions of monotone cubics motivated by continuous monotone 2SAT: we give an explicit rational family achieving $4k-1$ intersections for all $k \ge 1$ (certified by a $512$-cell rational interval proof), prove $I(2,1) = 5$, establish that $7$ is sharp for depth-$2$ tangent perturbations and locally nearby pairs, show $I(2,2) \in \{7,9\}$, and prove nontrivial sub-$3^k$ upper bounds for tangents and unequal lengths. The entire general upper bound (including the Cauchy-estimate Fatou lemma), an independent elementary Rolle--Descartes proof for $d=3$, and the exact maxima $N(3,3)=5$, $N(3,5)=7$, $N(5,5)=9$, and $N(7,7)=13$ are formally verified in Lean~4 against Mathlib with zero \texttt{sorry} and only the three standard axioms.
+\end{abstract}
+
+\section{Introduction}
+
+Let $\mathcal{M}_d = \{p \in \R[x] : \deg p = d,\ p'(x) > 0\ \forall x \in \R\}$ denote the set of real polynomials of degree $d$ with strictly positive derivative on the entire real line. Because $p'$ has degree $d-1$ and no real zeros, every $d$ with $\mathcal{M}_d \neq \emptyset$ is odd ($d = 2m+1 \ge 1$) and every $p \in \mathcal{M}_d$ has positive leading coefficient and defines a strictly increasing real bijection $\R \to \R$.
+
+In the open-problem session of Dagstuhl Seminar~25372 (\emph{Precision in Geometric Algorithms}, \cite{Dagstuhl25372}), Jack Stade posed the following problem (Section~5.5):
+\begin{quote}
+  \emph{Let $f$ and $g$ be polynomials of degree $d$ each with positive derivative on the whole real line. How many fixed points can the composition $f \circ g$ have?}
+\end{quote}
+The question was motivated by Miltzow and Schmiermann's study of continuous two-variable constraint satisfaction problems \cite{MiltzowSchmiermann2022}: whereas discrete monotone many-valued 2SAT is solvable in polynomial time, composing monotone polynomials raises the algebraic degree exponentially, and it is natural to ask whether the combinatorial complexity of fixed points or graph intersections grows linearly or exponentially. For two degree-$d$ factors, $\deg(f \circ g - \mathrm{id}) = d^2$, whereas the two polynomials together have only $2(d+1)$ coefficients (and $2d-2$ modulo positive affine conjugations). Stade remarked that for $d=3$ he believed $f \circ g$ has at most $5$ fixed points.
+
+Our main result settles the fixed-point problem completely for any number of factors and any odd degrees.
+
+\begin{theorem}[Sharp fixed-point count for monotone polynomial compositions]\label{thm:main}
+Let $d_1,\dots,d_k$ be positive odd integers with $d_i = 2m_i + 1$ and $M = \sum_{i=1}^k m_i \ge 1$ (equivalently, at least one $d_i \ge 3$). Let $p_1,\dots,p_k \in \R[x]$ satisfy $\deg p_i = d_i$ and $p_i'(x) \ge 0$ for all $x \in \R$, and set $H = p_k \circ \cdots \circ p_1$. Then:
+\begin{enumerate}
+  \item[\textup{(a)}] \emph{Upper bound with multiplicity:}
+  \[
+    \sum_{\substack{a \in \R \\ H(a) = a}} \ord_a(H - \mathrm{id})
+    \;\le\; 2M + 1 \;=\; 1 + \sum_{i=1}^k (d_i - 1).
+  \]
+  In particular, $H$ has at most $1 + \sum_{i=1}^k (d_i - 1)$ distinct real fixed points, and every extremizer has only simple real fixed points.
+  \item[\textup{(b)}] \emph{Sharp rational attainment:} There exist strictly monotone rational polynomials $p_i \in \mathcal{M}_{d_i} \cap \Q[x]$ ($i=1,\dots,k$) such that $H = p_k \circ \cdots \circ p_1$ has exactly $1 + \sum_{i=1}^k (d_i - 1)$ distinct real fixed points (all simple).
+\end{enumerate}
+\end{theorem}
+
+Specializing Theorem~\ref{thm:main} to $k=2$ with $d_1=d_2=d$ immediately resolves Stade's question:
+\begin{corollary}\label{cor:two}
+For every odd integer $d \ge 3$,
+\[
+  N(d) \;:=\; \max_{f,g \in \mathcal{M}_d} \#\{x \in \R : f(g(x)) = x\} \;=\; 2d - 1.
+\]
+In particular, $N(3) = 5$, $N(5) = 9$, $N(7) = 13$, $N(9) = 17$, and $N(11) = 21$. For $k \ge 1$ monotone cubics $p_1,\dots,p_k \in \mathcal{M}_3$, the sharp maximum is $2k + 1$.
+\end{corollary}
+
+If all $d_i = 1$, then $H$ is an increasing affine map, which may equal the identity (infinitely many fixed points) and otherwise has at most one fixed point.
+
+\paragraph{Why complex dynamics enters.}
+For $d=3$ with $k=2$, an elementary proof using Rolle's theorem and Descartes' rule of signs succeeds (recorded in Section~\ref{sec:cubic} and formalized independently in \texttt{lean/CubicSharp.lean}). For general $d$ and $k$, however, $\deg(H' - 1) = (\prod_i d_i) - 1$ grows multiplicatively, so purely real derivative-counting hits a wall. Complex dynamics resolves this cleanly: even though $H$ has $(\prod_i d_i) - 1$ critical \emph{points} in $\C$, by the chain rule $H$ has at most $\sum_{i=1}^k (d_i - 1)$ finite critical \emph{values}, organized into at most $M = \sum_{i=1}^k (d_i - 1)/2$ complex-conjugate orbits (or even-multiplicity real critical points when $p_i' \ge 0$). Every attracting real fixed point must attract a critical value of $H$, yielding an injection into these $M$ classes. For related recent use of critical-value counting at a single complex fixed point in Furter's polynomial composition rigidity conjecture ($\ord_0(a \circ b - z) \le \deg a + \deg b - 1$), see~\cite{Hexagon2611}; our Theorem~\ref{thm:main} addresses the global real fixed-point count across all real fixed points under monotonicity, together with rational attainment, Lean~4 formalization, and two-chain intersections.
+
+\paragraph{Two-chain intersections.}
+In Section~\ref{sec:twochain} we examine the broader equation $F(x) = G(x)$ for distinct chains $F = f_k \circ \cdots \circ f_1$ and $G = g_j \circ \cdots \circ g_1$ of monotone cubics, which is equivalent to $G^{-1} \circ F(x) = x$. When $G$ is nonlinear, $G^{-1}$ is not a polynomial, so Theorem~\ref{thm:main} does not apply directly. We prove an explicit rational family achieving $4k - 1$ simple intersections for all $k \ge 1$ (certified for all $k$ by an exact $512$-cell rational interval argument), prove $I(2,1) = 5$, show that $7$ is sharp for depth-$2$ tangent differences and locally nearby pairs, prove $I(2,2) \in \{7,9\}$, and derive nontrivial sub-$3^k$ upper bounds for tangents and unequal chain lengths. Determining whether $\max_{F \neq G} \#\{x \in \R : F(x) = G(x)\}$ for equal-length cubic chains grows linearly or superlinearly in $k$ remains open.
+
+\section{Upper Bound via Critical Values}\label{sec:upper}
+
+We first prove the distinct-root upper bound by a completely self-contained argument using only Cauchy's derivative estimate and covering properties of complex polynomials (formalized unconditionally in \texttt{lean/GeneralUpperBound.lean}), and then extend the estimate to count real multiplicities.
+
+\subsection{A self-contained disk estimate and Fatou's lemma}
+
+\begin{lemma}[Disk estimate]\label{lem:disk}
+Let $P \in \C[z]$ have $\deg P \ge 2$, and choose $R > 0$ such that $|P(z)| > |z|$ whenever $|z| \ge R$. Suppose an open disk $D(b,r) \subset \{z \in \C : |z| < R\}$ contains no forward image $P^{\circ m}(v)$ ($m \ge 0$) of any finite critical value $v = P(c)$ ($P'(c)=0$). Then for every $n \ge 1$ and every $z_0 \in \C$ with $P^{\circ n}(z_0) = b$,
+\[
+  |(P^{\circ n})'(z_0)| \;\ge\; \frac{r}{2R}.
+\]
+\end{lemma}
+
+\begin{proof}
+By the chain rule, every critical value of $P^{\circ n}$ is of the form $P^{\circ m}(v)$ for some $0 \le m < n$ and some finite critical value $v$ of $P$. Hence $D = D(b,r)$ contains no critical value of $P^{\circ n}$. Since $P^{\circ n}$ is a nonconstant polynomial, it is proper on $\C$: preimages of compact subsets of $D$ are compact, and every fiber over $w \in D$ consists of $\deg(P^{\circ n})$ distinct simple roots. By the holomorphic inverse function theorem, each root has a neighborhood mapped biholomorphically onto an open neighborhood of $w$, and these neighborhoods are pairwise disjoint for small enough disks around $w$. Thus $P^{\circ n} : (P^{\circ n})^{-1}(D) \to D$ is a finite-sheeted holomorphic covering map.
+
+Because $D$ is convex (simply connected), the local inverse branch around $b$ mapping $b \mapsto z_0$ extends uniquely to a holomorphic map $\psi_n : D \to \C$ satisfying $P^{\circ n}(\psi_n(w)) = w$ for all $w \in D$ and $\psi_n(b) = z_0$. (Concretely, one lifts radial segments from $b$ to each $w \in D$, and overlapping covering neighborhoods show local holomorphicity.) Since $|P(z)| > |z|$ for $|z| \ge R$, any point outside $\{|z| < R\}$ remains outside under iteration; because $\psi_n(D)$ maps into $D \subset \{|z| < R\}$ under $P^{\circ n}$, we have $|\psi_n(w)| < R$ for all $w \in D$. Applying Cauchy's derivative estimate to $\psi_n$ on the circle $|w - b| = r/2$ yields
+\[
+  \frac{1}{|(P^{\circ n})'(z_0)|} \;=\; |\psi_n'(b)| \;\le\; \frac{R}{r/2} \;=\; \frac{2R}{r},
+\]
+which rearranges to the desired bound.
+\end{proof}
+
+\begin{corollary}[Attracting fixed points attract a critical value]\label{cor:fatou}
+If $P \in \C[z]$ has $\deg P \ge 2$ and fixes $a \in \C$ with $|P'(a)| < 1$, then some finite critical value $v$ of $P$ satisfies $\lim_{m \to \infty} P^{\circ m}(v) = a$.
+\end{corollary}
+
+\begin{proof}
+If $P'(a) = 0$, then $v = a$ is a critical value fixed by $P$. Assume $0 < |P'(a)| < 1$. Choose $r > 0$ small enough that $|P'(z)| \le q < 1$ on $\overline{D(a,r)}$, so $P(D(a,r)) \subset D(a,qr) \subset D(a,r)$ and every orbit entering $D(a,r)$ converges to $a$. Choose $R > |a| + r$ with $|P(z)| > |z|$ for $|z| \ge R$. If no critical value converges to $a$, then $D(a,r)$ misses all forward images of all critical values of $P$. Applying Lemma~\ref{lem:disk} at $b = z_0 = a$ gives $|P'(a)|^n = |(P^{\circ n})'(a)| \ge r/(2R)$ for every $n \ge 1$, contradicting $|P'(a)| < 1$.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:main}(a) for distinct real fixed points}
+
+First assume $p_i \in \mathcal{M}_{d_i}$ ($p_i'(x) > 0$ for all $x \in \R$) for all $i = 1,\dots,k$. Write $H = p_k \circ \cdots \circ p_1$; since $M \ge 1$, $\deg H = \prod_i d_i \ge 3$ is odd and $H$ has positive leading coefficient.
+
+\paragraph{Counting attracting real fixed points.}
+By the chain rule, if $H'(c) = 0$ then $p_i'(w) = 0$ for some $i \in \{1,\dots,k\}$, where $w = (p_{i-1} \circ \cdots \circ p_1)(c)$ and $H(c) = (p_k \circ \cdots \circ p_i)(w)$. Thus every finite critical value of $H$ lies in
+\[
+  \mathcal{V} \;=\; \bigcup_{i=1}^k \bigl\{ (p_k \circ \cdots \circ p_i)(w) : p_i'(w) = 0 \bigr\}.
+\]
+For each $i$, $p_i' \in \R[x]$ has degree $2m_i$ and no real roots, so its complex roots occur in at most $m_i$ unordered complex-conjugate pairs $\{w, \bar{w}\}$. Since every $p_j$ has real coefficients, the pair $\{w,\bar{w}\}$ produces a conjugate pair of critical values $\{v, \bar{v}\}$, whose forward orbits under $H$ are complex conjugates. If either orbit converges to a real fixed point $a \in \R$, then both converge to $a$. Because a sequence in $\C$ has at most one limit, each conjugate pair $\{w, \bar{w}\}$ of critical points of a factor can supply a critical value converging to at most one attracting real fixed point of $H$. By Corollary~\ref{cor:fatou}, every real fixed point $a$ with $0 < H'(a) < 1$ requires at least one such pair; hence $H$ has at most $\sum_{i=1}^k m_i = M$ attracting real fixed points.
+
+\paragraph{Simple fixed points.}
+Suppose all real roots of $H(x) - x$ are simple. Let them be $x_1 < x_2 < \cdots < x_K$. Because $H(x) - x \to \pm\infty$ as $x \to \pm\infty$, the signs of $H'(x_r) - 1$ alternate starting and ending with $+$. Thus $K$ is odd, and the $(K-1)/2$ even-indexed roots $x_2, x_4, \dots, x_{K-1}$ satisfy $0 < H'(x_{2j}) < 1$. By the count above, $(K-1)/2 \le M$, so $K \le 2M + 1$.
+
+\paragraph{Arbitrary multiplicities and nonnegative derivatives.}
+For general $H$ with $p_i' > 0$, let $x_1 < \cdots < x_K$ be the distinct real roots of $H(x) - x$, and choose pairwise disjoint closed intervals $I_r = [\alpha_r, \beta_r]$ containing $x_r$ in their interiors such that $H(x) - x$ has no other zeros on $I_r$. Choose $t > 0$ strictly smaller than $\min_r \min(|H(\alpha_r) - \alpha_r|, |H(\beta_r) - \beta_r|)$ and avoiding the finitely many critical values of $H(x) - x$ in both signs $\pm t$. Then both $H_+(x) := H(x) + t$ and $H_-(x) := H(x) - t$ have only simple real fixed points, and are realized by replacing the outermost factor $p_k$ by $p_k \pm t \in \mathcal{M}_{d_k}$. For each $r$:
+\begin{itemize}
+  \item If $H(x) - x$ changes sign at $x_r$ (odd multiplicity), then both $H_+(x) - x$ and $H_-(x) - x$ change sign on $I_r$, contributing at least $1$ root each (sum $\ge 2$).
+  \item If $H(x) - x$ does not change sign at $x_r$ (even multiplicity), say $H(x) - x > 0$ on $I_r \setminus \{x_r\}$, then $H_-(x_r) - x_r = -t < 0$ while $H_-(\alpha_r) - \alpha_r > 0$ and $H_-(\beta_r) - \beta_r > 0$, so $H_- - \mathrm{id}$ has at least $2$ roots in $I_r$ (and symmetrically for $H_+$ if $H(x) - x < 0$ on $I_r \setminus \{x_r\}$).
+\end{itemize}
+Hence $2K \le \#\operatorname{Fix}_\R(H_+) + \#\operatorname{Fix}_\R(H_-) \le (2M+1) + (2M+1)$, giving $K \le 2M + 1$.
+
+Finally, if $p_i'(x) \ge 0$ everywhere (weakly monotone), perform the two constant shifts $H_\pm$ first so all real roots are simple; adding $\varepsilon x$ to each $p_i$ with $\varepsilon > 0$ sufficiently small yields factors in $\mathcal{M}_{d_i}$ while preserving every simple real root of $H_\pm - \mathrm{id}$, so the same bound $2M+1$ holds.
+
+\subsection{Strengthening to real multiplicities}
+
+The shift argument controls distinct roots. A direction-by-direction application of Lemma~\ref{lem:disk} strengthens the bound to the sum of real multiplicities.
+
+\begin{proposition}[Parabolic attracting directions]\label{prop:parabolic}
+Let $P \in \C[z]$ have $\deg P \ge 2$ and $P(a + h) = a + h + c h^{\nu + 1} + O(h^{\nu + 2})$ as $h \to 0$, with $c \neq 0$ and $\nu \ge 1$. For each of the $\nu$ roots $v \in \C$ of $c v^\nu = -1$, there exists a finite critical value $y$ of $P$ whose iterates $y_n = P^{\circ n}(y)$ satisfy $y_n \neq a$, $y_n \to a$, and $(y_n - a)/|y_n - a| \to v/|v|$.
+\end{proposition}
+
+\begin{proof}
+In the coordinate $z = a + v u$, the map takes the form $f(u) = u - u^{\nu+1} + O(u^{\nu+2})$. For $L > 0$ sufficiently large, define $u(w) = (\nu w)^{-1/\nu}$ (principal branch) on $\{\Re w > L\}$. Expanding $(1 - u^\nu + O(u^{\nu+1}))^{-\nu}$ gives
+\[
+  W(w) := \frac{1}{\nu f(u(w))^\nu} = w + 1 + O(|w|^{-1/\nu}),
+\]
+so $\Re W(w) > \Re w + 1/2$ on $\{\Re w > L\}$ and $f(u(w)) = u(W(w))$ by continuity from positive real $w$. Thus $V := a + v u(\{\Re w > L\})$ is forward invariant, and every orbit in $V$ satisfies $w_n/n \to 1$, hence has limiting displacement direction $v/|v|$.
+
+Pick real $w_0 > L$ and set $u_n = u(w_n)$, $z_n = a + v u_n \in V$. Fix $\eta > 0$ small enough that $|(1+\xi)^{-\nu} - 1| < 1/4$ for $|\xi| < \eta$; then $D(z_n, \eta |v u_n|) \subset V$ for all large $n$. If no critical value has the stated limiting behavior, then no forward image of a critical value enters $V$, so these disks are free of critical-value iterates. Taking $R$ large enough to contain $V$ and satisfy $|P(z)| > |z|$ on $|z| \ge R$, Lemma~\ref{lem:disk} yields $|(P^{\circ n})'(z_0)| \ge \eta |v u_n|/(2R)$, so $|(P^{\circ n})'(z_0)| / |u_n|$ is bounded away from $0$. On the other hand,
+\[
+  \frac{f'(u_j)}{f(u_j)/u_j} = 1 - \nu u_j^\nu + O(|u_j|^{\nu+1}) = 1 - \frac{1}{j} + o\!\left(\frac{1}{j}\right),
+\]
+so for large $j$ its modulus is at most $1 - 1/(2j)$. Multiplying from $j=0$ to $n-1$ and telescoping gives $|(P^{\circ n})'(z_0)| \cdot |u_0|/|u_n| \to 0$, a contradiction.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}(a) with multiplicities]
+Let $a_1 < \cdots < a_K$ be the distinct real fixed points of $H$. For each $a_r$, let $\nu(a_r) = \ord_{a_r}(H - \mathrm{id}) - 1 \ge 0$, and let $s(a_r) \in \{0,1,2\}$ count the adjacent open real intervals around $a_r$ on which $H(x) - x$ points toward $a_r$ (i.e., $H(x) > x$ on the left or $H(x) < x$ on the right). On each of the $K-1$ bounded gaps $(a_r, a_{r+1})$, $H(x) - x$ has constant sign and points toward exactly one endpoint; on $(-\infty, a_1)$ and $(a_K, \infty)$ it points away by odd degree and positive leading coefficient. Hence $\sum_{r=1}^K s(a_r) = K - 1$.
+
+At a simple root ($\nu = 0$), either $s = 0$ (repelling) or $s = 2$ ($0 \le H'(a_r) < 1$), in which case Corollary~\ref{cor:fatou} requires at least $1 = (\nu + s)/2$ conjugacy class of critical values converging to $a_r$. At a multiple root ($\nu \ge 1$), write $H(a_r + h) = a_r + h + c h^{\nu+1} + O(h^{\nu+2})$ with $c \in \R \setminus \{0\}$. Among the $\nu$ roots of $c v^\nu = -1$, the real roots correspond precisely to the $s(a_r)$ attracting real sides (where $c h^\nu < 0$ for small real $h \neq 0$), and the remaining $\nu - s(a_r)$ roots occur in complex-conjugate pairs. Thus the $\nu$ directions partition into $s + (\nu - s)/2 = (\nu + s)/2$ conjugacy classes. By Proposition~\ref{prop:parabolic}, each class requires a distinct conjugacy class of critical values of $H$, and distinct limits or distinct direction classes at the same limit cannot share a conjugacy class.
+
+For each factor $p_i$ with $p_i' \ge 0$ on $\R$, every real root of $p_i'$ has even multiplicity, and nonreal roots occur in conjugate pairs; hence $p_i'$ contributes at most $(d_i - 1)/2 = m_i$ distinct conjugacy classes of critical values. Summing over $r = 1,\dots,K$ yields
+\[
+  \sum_{r=1}^K \frac{\nu(a_r) + s(a_r)}{2} \;\le\; \sum_{i=1}^k m_i
+  \implies \sum_{r=1}^K (\nu(a_r) + 1) \;=\; \sum_{r=1}^K \nu(a_r) + K \;\le\; 1 + \sum_{i=1}^k (d_i - 1). \qedhere
+\]
+\end{proof}
+
+\section{Independent Elementary Proof for Monotone Cubics}\label{sec:cubic}
+
+For $d=3$, $k=2$, an elementary real-variable proof confirms $N(3) \le 5$ without complex analysis (formalized independently in \texttt{lean/CubicSharp.lean}).
+
+\begin{proposition}\label{prop:cubic}
+If $f, g \in \mathcal{M}_3$, then $f(g(x)) = x$ has at most $5$ real solutions.
+\end{proposition}
+
+\begin{proof}
+Write the derivatives of $g$ and $f$ in completed-square form:
+\[
+  U(x) := g'(x) = B(x - s)^2 + a, \qquad f'(w) = A(w - r)^2 + c,
+\]
+with $A, B, a, c > 0$, and put $y(x) := g(x) - r$. Since $U(x) > 0$ everywhere, zeros of $(f \circ g - \mathrm{id})'(x) = f'(g(x)) U(x) - 1$ coincide with zeros of
+\[
+  Q(x) \;:=\; A y(x)^2 + c - \frac{1}{U(x)}.
+\]
+Differentiating yields
+\[
+  Q'(x) \;=\; 2 A y(x) U(x) + \frac{2 B (x - s)}{U(x)^2} \;=\; 2 A U(x)\, R(x),
+  \qquad R(x) \;:=\; y(x) + \frac{B(x - s)}{A U(x)^3}.
+\]
+Because $y(x)$ is strictly increasing, all real zeros of $R$ lie on a single closed half-line bounded by $s$:
+\begin{itemize}
+  \item If $y(s) \ge 0$, then for every $x > s$ we have $y(x) > 0$ and $x - s > 0$, so $R(x) > 0$; thus every zero of $R$ satisfies $x \le s$.
+  \item If $y(s) \le 0$, then for every $x < s$ we have $y(x) < 0$ and $x - s < 0$, so $R(x) < 0$; thus every zero of $R$ satisfies $x \ge s$.
+\end{itemize}
+By Rolle's theorem, between any two consecutive zeros of $R$ lies a zero of $R'$ strictly inside that same open half-line ($\{x < s\}$ or $\{x > s\}$). Computing $R'(x)$ directly via $U'(x) = 2B(x-s)$ and $B(x-s)^2 = U - a$ gives
+\[
+  A U(x)^4 R'(x) \;=\; A U(x)^5 + B U(x) - 6 B^2 (x - s)^2 \;=\; A U(x)^5 - 5 B U(x) + 6 B a.
+\]
+By Descartes' rule of signs (since $A, B, a > 0$), the trinomial $A u^5 - 5 B u + 6 B a$ has at most $2$ positive roots $u > 0$. Because $U(x) = B(x-s)^2 + a$ is strictly injective on each open half-line $\{x < s\}$ and $\{x > s\}$, $R'$ has at most $2$ zeros strictly inside the half-line containing the zeros of $R$. Applying Rolle's theorem three times gives $\#\{R = 0\} \le 3$, $\#\{Q = 0\} \le 4$, and $\#\{f(g(x)) = x\} \le 5$.
+\end{proof}
+
+\begin{remark}
+The rational pair $g(x) = x^3 + \frac{1}{10}x + 1$ and $f(y) = y^3 + \frac{1}{10}y - 1$ belongs to $\mathcal{M}_3$ and achieves $5$ simple real fixed points, certified both by exact Sturm sequence ($V(-\infty)=7$, $V(+\infty)=2$) and formally in \texttt{lean/CubicSharp.lean} via $6$ exact rational sign-change points.
+\end{remark}
+
+\section{Sharp Rational Attainment via Brouwer's Theorem}\label{sec:lower}
+
+We now prove Theorem~\ref{thm:main}(b): for every tuple of odd degrees $d_i = 2m_i + 1$ ($i=1,\dots,k$) with $M = \sum_{i=1}^k m_i \ge 1$, the bound $2M+1$ is attained by polynomials $p_i \in \mathcal{M}_{d_i} \cap \Q[x]$.
+
+\begin{lemma}[Explicit uniform $L^2$-norm lower bound]\label{lem:legendre}
+For every monic real polynomial $Q(t)$ of degree $m \ge 0$,
+\[
+  \int_{-1}^{1} Q(t)^2 \, dt \;\ge\; \frac{2^{2m+1}}{(2m+1)\binom{2m}{m}^2} \;\ge\; \frac{2}{(m+1)\binom{2m}{m}}.
+\]
+\end{lemma}
+
+\begin{proof}
+Expanding $Q$ in the orthogonal Legendre basis $P_0,\dots,P_m$ on $[-1,1]$, the leading coefficient of $P_m$ is $\binom{2m}{m}/2^m$, so $Q = \frac{2^m}{\binom{2m}{m}} P_m + \sum_{j < m} c_j P_j$. Since $\int_{-1}^1 P_m(t)^2\,dt = \frac{2}{2m+1}$, Parseval's identity gives the first inequality. For $m=0$ both sides equal $2$; for $m \ge 1$, $\binom{2m}{m} \le \frac{1}{2}\cdot 4^m$ and $\frac{m+1}{2m+1} > \frac{1}{2}$, yielding the second inequality.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}(b)]
+For $M = 1$, one factor has $d_{i_0} = 3$ and all others have $d_i = 1$; taking $p_{i_0}(x) = x^3 + \frac{1}{2}x$ and $p_i(x) = x$ for $i \neq i_0$ gives $H(x) - x = x(x^2 - \frac{1}{2})$, which has $3 = 2M + 1$ simple real roots.
+
+Now assume $M \ge 2$. Partition $\{1,\dots,M\}$ into pairwise disjoint sets $I_1,\dots,I_k$ with $|I_i| = m_i$. Consider ordered marked points $-1 = u_1 \le u_2 \le \cdots \le u_M = 1$, parameterized by their gap vector $s = (s_1,\dots,s_{M-1})$ in the closed simplex $\Delta = \{s \in \R_{\ge 0}^{M-1} : \sum_{j=1}^{M-1} s_j = 2\}$, where $s_j = u_{j+1} - u_j$.
+
+Starting from $u^{(0)} = (u_1,\dots,u_M)$, define stages $i = 1,\dots,k$ inductively using the \emph{current} positions $u^{(i-1)}$:
+\[
+  q_i(t) := \prod_{\ell \in I_i} \bigl(t - u_\ell^{(i-1)}\bigr)^2, \qquad
+  p_i(x) := -1 + 2\,\frac{\int_{-1}^{x} q_i(t)\,dt}{\int_{-1}^{1} q_i(t)\,dt},
+\]
+(with empty product $q_i \equiv 1$ when $m_i = 0$), and update $u_j^{(i)} := p_i(u_j^{(i-1)})$ for all $j = 1,\dots,M$. By Lemma~\ref{lem:legendre}, $\int_{-1}^1 q_i(t)\,dt \ge c_{m_i} := \frac{2}{(m_i+1)\binom{2m_i}{m_i}} > 0$ uniformly over $\Delta$. Each $p_i$ fixes $-1$ and $1$ and is strictly increasing, so the final gaps $T_j(s) := u_{j+1}^{(k)} - u_j^{(k)}$ define a continuous map $T : \Delta \to \Delta$.
+
+On $[-1,1]$, every factor $(t - u_\ell^{(i-1)})^2$ is at most $4$. Hence at any stage $i$, a gap of width $w$ maps to a gap of width at most
+\[
+  \frac{2 \cdot 4^{m_i}}{c_{m_i}}\, w \;\le\; B w,
+\]
+where $B := \max_{1 \le i \le k} \max(1, 2 \cdot 4^{m_i} / c_{m_i})$. Moreover, for every $j \in \{1,\dots,M-1\}$, the index $j$ belongs to a unique set $I_{i^*}$. At stage $i^*$, integrating the factor $(t - u_j^{(i^*-1)})^2$ across the interval $[u_j^{(i^*-1)}, u_{j+1}^{(i^*-1)}]$ of width $w$ yields $\int (t - u_j^{(i^*-1)})^2\,dt = \frac{1}{3} w^3$, while the remaining $m_{i^*} - 1$ squared factors are at most $4^{m_{i^*} - 1}$; thus gap $j$ maps at stage $i^*$ to width at most $B w^3$. Combining all $k$ stages gives
+\[
+  0 \;\le\; T_j(s) \;\le\; C s_j^3 \qquad \text{for all } j \in \{1,\dots,M-1\},\ s \in \Delta,
+\]
+where $C := B^{3k}$.
+
+Choose $\delta > 0$ small enough that $(M-1)\delta < 2$ and $4 C \delta^2 \le 1$, and define the nonempty compact convex truncated simplex $\Delta_\delta = \{s \in \Delta : s_j \ge \delta\ \forall j\}$. Define $S : \Delta_\delta \to \R^{M-1}$ by
+\[
+  S(s) \;:=\; s + \frac{\delta}{2}\bigl(s - T(s)\bigr).
+\]
+Clearly $\sum_{j=1}^{M-1} S_j(s) = 2 + \frac{\delta}{2}(2 - 2) = 2$. For each $j$:
+\begin{itemize}
+  \item If $\delta \le s_j \le 2\delta$, then $T_j(s) \le C s_j^3 \le (4C\delta^2) s_j \le s_j$, so $S_j(s) \ge s_j \ge \delta$.
+  \item If $s_j \ge 2\delta$, then since $T_j(s) \le 2$, we have $S_j(s) \ge s_j - \frac{\delta}{2} \cdot 2 \ge 2\delta - \delta = \delta$.
+\end{itemize}
+Hence $S$ maps $\Delta_\delta$ continuously into itself. By Brouwer's fixed-point theorem, there exists $s^* \in \Delta_\delta$ with $S(s^*) = s^*$, equivalently $T(s^*) = s^*$, with all gaps $s_j^* \ge \delta > 0$.
+
+Fixing the resulting polynomials $p_1,\dots,p_k$, the marked points $-1 = u_1 < u_2 < \cdots < u_M = 1$ are strictly distinct, satisfy $H(u_j) = u_j$, and each $u_j$ hits a zero of $p_i'$ along its orbit, so $H'(u_j) = 0$. Consequently $(H - \mathrm{id})'(u_j) = -1 < 0$ at every $u_j$. Choosing sample points just to the left and right of each $u_j$ together with two sufficiently large outer points $\pm R_0$ produces $2M+2$ strictly ordered points on $\R$ at which $H(x) - x$ takes strictly alternating nonzero signs $-, +, -, \dots, -, +$.
+
+Finally, replacing each $q_i(t)$ by $q_i(t) + \varepsilon$ for sufficiently small $\varepsilon > 0$ and approximating the resulting coefficients closely by rationals yields polynomials $\tilde{p}_i \in \mathcal{M}_{d_i} \cap \Q[x]$ (since $q_i + \varepsilon > 0$ on $\R$ is open under coefficient perturbations of the even-degree polynomial $\tilde{p}_i'$ with positive leading coefficient). By continuity, all $2M+2$ strict alternating signs at the sample points persist, guaranteeing at least $2M+1$ distinct real fixed points for $\tilde{H} = \tilde{p}_k \circ \cdots \circ \tilde{p}_1$. By Theorem~\ref{thm:main}(a), $\tilde{H}$ has exactly $2M+1$ real fixed points, all simple.
+\end{proof}
+
+Table~\ref{tab:witnesses} summarizes explicit rational witnesses independently verified by exact primitive-integer Sturm sequences (with zero floating-point arithmetic).
+
+\begin{table}[ht]
+\centering
+\caption{Selected rational witnesses attaining $1 + \sum_i (d_i - 1)$ simple real fixed points, verified by exact integer Sturm sequences (\texttt{scripts/verify\_exact\_sturm.py}).}
+\label{tab:witnesses}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Degree tuple $(d_k,\dots,d_1)$ & $\deg H$ & Exact real fixed points & Sharp bound & Lean~4 certified \\
+\midrule
+$(3, 3)$ & $9$ & $5$ & $5$ & Yes (\texttt{exact\_3\_3}) \\
+$(3, 5)$ & $15$ & $7$ & $7$ & Yes (\texttt{exact\_3\_5}) \\
+$(5, 5)$ & $25$ & $9$ & $9$ & Yes (\texttt{exact\_5\_5}) \\
+$(7, 7)$ & $49$ & $13$ & $13$ & Yes (\texttt{exact\_7\_7}) \\
+$(9, 9)$ & $81$ & $17$ & $17$ & Sturm certified \\
+$(11, 11)$ & $121$ & $21$ & $21$ & Sturm certified \\
+$(3, 3, 3)$ & $27$ & $7$ & $7$ & Sturm certified \\
+$(3, 3, 3, 3)$ & $81$ & $9$ & $9$ & Sturm certified \\
+$(3, 3, 3, 3, 3, 3)$ & $729$ & $13$ & $13$ & Sturm certified \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Two-Chain Intersections $F(x) = G(x)$}\label{sec:twochain}
+
+Motivated by continuous monotone 2SAT \cite{Dagstuhl25372,MiltzowSchmiermann2022}, let $I(k,j)$ denote the maximum number of distinct real solutions of $F(x) = G(x)$ over distinct compositions $F = f_k \circ \cdots \circ f_1$ and $G = g_j \circ \cdots \circ g_1$ of strictly monotone cubics $f_r, g_s \in \mathcal{M}_3$. Because $G^{-1}$ is algebraic rather than polynomial when $j \ge 1$, Theorem~\ref{thm:main} does not directly bound $I(k,j)$. We summarize our exact results (reproduced by \texttt{scripts/verify\_two\_chain.py} and \texttt{scripts/bands.py}):
+
+\begin{proposition}[Two-chain lower and local/unequal-length upper bounds]\label{prop:twochain}
+Let $I(k,j)$ be the maximum number of distinct real intersections of distinct compositions of $k$ and $j$ strictly monotone cubics.
+\begin{enumerate}
+  \item[\textup{(a)}] \emph{All-length rational $4k-1$ family:} For every $k \ge 1$, there exists an explicit rational pair of length-$k$ monotone cubic chains $(F_k, G_k)$ with $F_k \neq G_k$ having exactly $4k - 1$ simple real intersections. The all-length proof uses a $512$-cell unrounded rational interval certificate (\texttt{scripts/bands.py}), and global Sturm counts verify $7, 11, 15, 19, 23$ intersections at $k = 2,3,4,5,6$.
+  \item[\textup{(b)}] \emph{Exact value $I(2,1) = 5$:} Dividing $(f_2(f_1(x)) - g_1(x))'$ by $f_1'(x)$ and differentiating shows $I(2,1) \le 5$, attained by an explicit rational witness (\texttt{verify\_two\_chain.py}).
+  \item[\textup{(c)}] \emph{Depth-$2$ tangent sharpness and dichotomy:} For any fixed strict depth-$2$ cubic chain $H = f_2 \circ f_1$, the tangent space of infinitesimal perturbations $\delta(f_2 \circ f_1 - g_2 \circ g_1)$ has dimension $2k + 2 = 6$ at $k=2$, every nonconstant depth-$2$ tangent has a nonreal complex root, and $7$ is sharp both for depth-$2$ tangents and within a neighborhood of $H$. Globally, $8$ distinct intersections imply the existence of a $9$-intersection pair, so $I(2,2) \in \{7, 9\}$.
+  \item[\textup{(d)}] \emph{Sub-$3^k$ tangent and unequal-length bounds:} For $N = 3^k$, $D = 3^r$, and $1 \le r < k$, every nonzero depth-$k$ tangent has at most $N(2/3)^r + (D-1)(D-2)/2 + 2^r - 1$ distinct real roots (giving $7, 19, 55$ at $k=2,3,4$); similarly for $k > j$, a contour bound yields $I(k,j) \le 3^k(2/3)^r + (3^r-1)(3^j-1)/2 + 2^r - 1$ for $1 \le r \le k$.
+\end{enumerate}
+\end{proposition}
+
+In contrast to the polynomial fixed-point problem (settled sharply at $2k+1$), whether $I(k,k)$ grows linearly or superlinearly in $k$ (and whether $I(2,2) = 7$ or $9$) remains open.
+
+\section{Formal Verification in Lean 4 and Reproducibility}\label{sec:lean}
+
+The main upper bound and sharp small-degree maxima have been formally verified in Lean~4 (\texttt{v4.33.1}) against Mathlib with zero \texttt{sorry}, zero \texttt{native\_decide}, and zero custom axioms:
+\begin{itemize}
+  \item \texttt{lean/GeneralUpperBound.lean} (601 lines): unconditionally proves the attracting-basin lemma (\texttt{Stade.fatou\_attracting\_lemma}) via complex disk lifting and Cauchy's estimate, conjugate critical-value counting, simple-root alternation, constant-shift perturbations, finiteness, and the list bound \texttt{general\_upper\_bound} ($1 + \sum_i (d_i - 1)$), together with \texttt{uniform\_degree\_upper\_bound} and \texttt{two\_factor\_upper\_bound} ($2d-1$).
+  \item \texttt{lean/CubicSharp.lean} (365 lines): proves the cubic upper bound via the elementary Rolle--Descartes method (\texttt{cubic\_comp\_fixedPoints\_le\_five}) and constructs the exact rational five-fixed-point witness (\texttt{cubic\_comp\_fixedPoints\_attains\_five}).
+  \item \texttt{lean/Witnesses.lean} (295 lines) and \texttt{lean/ExactCounts.lean.in} (48 lines): prove strict monotonicity and exact lower bounds for $N(3,5) \ge 7$, $N(5,5) \ge 9$, and $N(7,7) \ge 13$, combining with \texttt{general\_upper\_bound} to prove \texttt{IsGreatest} theorems \texttt{exact\_3\_3} ($=5$), \texttt{exact\_3\_5} ($=7$), \texttt{exact\_5\_5} ($=9$), and \texttt{exact\_7\_7} ($=13$).
+\end{itemize}
+Every \texttt{\#print axioms} check across all 23 verified declarations reports strictly \texttt{[propext, Classical.choice, Quot.sound]}. The general Brouwer attainment theorem (Theorem~\ref{thm:main}(b)), the multiplicity strengthening (Proposition~\ref{prop:parabolic}), and the two-chain bounds (Proposition~\ref{prop:twochain}) are proved in this manuscript and checked by exact rational Python Sturm and interval verification scripts (\texttt{verify\_exact\_sturm.py}, \texttt{verify.py}, \texttt{verify\_two\_chain.py}, and \texttt{bands.py} in \texttt{scripts/}), but are not yet formalized in Lean~4.
+
+\paragraph{AI-assisted workflow disclosure.}
+This work was produced using AI-assisted mathematical exploration, proof drafting, Python exact-arithmetic verification, and Lean~4 formalization, with every formalized claim checked directly by the Lean~4 kernel and every finite rational witness checked by independent zero-dependency exact integer Sturm arithmetic.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this preprint, Lean 4 formalization, or verification scripts, please cite this work."
+title: "Fixed Points of Compositions of Monotone Polynomials"
+type: software
+authors:
+  - family-names: "Wang"
+    given-names: "Yuanhongde"
+    orcid: "https://orcid.org/0009-0002-0915-1481"
+repository-code: "https://github.com/zianyan233/monotone-polynomial-fixed-points"
+license:
+  - MIT
+  - CC-BY-4.0
+version: "1.0.0"
+date-released: "2026-12-12"
+preferred-citation:
+  type: article
+  title: "Fixed Points of Compositions of Monotone Polynomials"
+  authors:
+    - family-names: "Wang"
+      given-names: "Yuanhongde"
+      orcid: "https://orcid.org/0009-0002-0915-1481"
+  year: 2026
+  notes: "Zenodo DOI pending."

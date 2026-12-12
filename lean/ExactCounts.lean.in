@@ -1,0 +1,48 @@
+/-!
+This final section uses all three independent proof files. The verification
+script combines their sources under a single Mathlib import.
+-/
+open Polynomial
+
+def attainable (m n : ℕ) : Set ℕ :=
+  {k | ∃ f g : ℝ[X], f.natDegree = m ∧ g.natDegree = n ∧
+       IsStrictlyMonotonePoly f ∧ IsStrictlyMonotonePoly g ∧
+       {x : ℝ | (f.comp g).eval x = x}.ncard = k}
+
+theorem exact_of_attained_lower {m n k : ℕ} (hm : 3 ≤ m)
+    (hk : k = 1 + ((m-1) + (n-1)))
+    (lower : ∃ f g : ℝ[X], f.natDegree = m ∧ g.natDegree = n ∧
+      IsStrictlyMonotonePoly f ∧ IsStrictlyMonotonePoly g ∧
+      k ≤ {x : ℝ | (f.comp g).eval x = x}.ncard) :
+    IsGreatest (attainable m n) k := by
+  have upper : k ∈ upperBounds (attainable m n) := by
+    rintro i ⟨f,g,df,dg,hf,hg,rfl⟩
+    have hp : ∀ p ∈ [f, g], Stade.IsStrictlyMonotonePoly p := by
+      simp only [List.mem_cons, List.not_mem_nil, or_false]
+      rintro _ (rfl | rfl)
+      · exact hf
+      · exact hg
+    have h := general_upper_bound [f,g] hp ⟨f, by simp, by omega⟩
+    simpa [composeList, df, dg, hk] using h
+  obtain ⟨f,g,df,dg,hf,hg,hl⟩ := lower
+  have he : {x : ℝ | (f.comp g).eval x = x}.ncard ∈ attainable m n :=
+    ⟨f,g,df,dg,hf,hg,rfl⟩
+  exact ⟨le_antisymm (upper he) hl ▸ he, upper⟩
+
+theorem exact_3_3 : IsGreatest (attainable 3 3) 5 := by
+  obtain ⟨f,g,df,dg,hf,hg,he⟩ := cubic_comp_fixedPoints_attains_five
+  exact exact_of_attained_lower (by decide) rfl ⟨f,g,df,dg,hf,hg,he.ge⟩
+
+theorem exact_3_5 : IsGreatest (attainable 3 5) 7 :=
+  exact_of_attained_lower (by decide) rfl N_3_5_ge_7
+
+theorem exact_5_5 : IsGreatest (attainable 5 5) 9 :=
+  exact_of_attained_lower (by decide) rfl N_5_5_ge_9
+
+theorem exact_7_7 : IsGreatest (attainable 7 7) 13 :=
+  exact_of_attained_lower (by decide) rfl N_7_7_ge_13
+
+#print axioms exact_3_3
+#print axioms exact_3_5
+#print axioms exact_5_5
+#print axioms exact_7_7

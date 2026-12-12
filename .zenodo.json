@@ -1,0 +1,25 @@
+{
+  "title": "Fixed Points of Compositions of Monotone Polynomials",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "description": "Sharp resolution of Jack Stade's open problem from Dagstuhl Seminar 25372 (Section 5.5): for strictly monotone real polynomials p_1,...,p_k of odd degrees d_1,...,d_k (at least one >= 3), the maximum number of real fixed points of p_k o ... o p_1 is exactly 1 + sum_i (d_i - 1) (even counted with multiplicity), giving N(d) = 2d - 1 for every odd d >= 3. Includes unconditional Lean 4 formalization of the general upper bound (including Fatou's attracting-basin lemma via complex disk lifting and Cauchy's estimate) and exact maxima N(3,3)=5, N(3,5)=7, N(5,5)=9, N(7,7)=13, plus exact integer Sturm verifiers and two-chain F=G intersection bounds.",
+  "creators": [
+    {
+      "name": "Wang, Yuanhongde",
+      "orcid": "0009-0002-0915-1481"
+    }
+  ],
+  "keywords": [
+    "monotone polynomials",
+    "fixed points",
+    "polynomial composition",
+    "complex dynamics",
+    "Fatou theorem",
+    "Brouwer fixed point theorem",
+    "Lean 4",
+    "formal verification",
+    "real algebraic geometry"
+  ],
+  "license": "cc-by-4.0",
+  "access_right": "open"
+}
