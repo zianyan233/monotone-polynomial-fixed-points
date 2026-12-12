@@ -1,6 +1,6 @@
 # Fixed Points of Compositions of Monotone Polynomials
 
-![Zenodo DOI pending](https://img.shields.io/badge/Zenodo-DOI%20pending-lightgrey)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25110288.svg)](https://doi.org/10.5281/zenodo.25110288)
 [![License: MIT](https://img.shields.io/badge/Code%20License-MIT-blue.svg)](LICENSE)
 [![Paper License: CC BY 4.0](https://img.shields.io/badge/Paper%20License-CC%20BY%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
 [![Lean 4](https://img.shields.io/badge/Lean%204-v4.33.1-4B5563)](lean/lean-toolchain)
